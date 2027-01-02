@@ -37,12 +37,15 @@ export default function Timer({ time, danger }: Props) {
       // Sized in globals.css: it scales with both axes so the board fills
       // whatever screen it lands on, and the vh term is what keeps the panels
       // and controls below it on screen
-      className={`timer-digits flex items-center justify-center font-mono font-medium leading-none tabular-nums transition-colors duration-300 ${
+      className={`timer-digits flex items-center justify-center font-mono font-semibold leading-none tabular-nums motion-safe:transition-colors duration-300 ${
         danger ? "text-danger" : "text-ink"
       }`}
     >
       <RollingNumber value={minutes} />
-      <span className="px-[0.06em] pb-[0.08em] opacity-40">:</span>
+      <span aria-hidden="true" className="mx-[0.08em] grid gap-[0.16em] opacity-65">
+        <span className="size-[0.1em] rounded-full bg-current" />
+        <span className="size-[0.1em] rounded-full bg-current" />
+      </span>
       <RollingNumber value={seconds} />
     </div>
   );
