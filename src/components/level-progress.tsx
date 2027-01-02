@@ -17,7 +17,7 @@ export default function LevelProgress({
 }: Props) {
   return (
     <div
-      className="grid w-full auto-cols-fr grid-flow-col gap-1"
+      className="grid w-full auto-cols-fr grid-flow-col gap-[min(0.5vw,6px)]"
       role="progressbar"
       aria-label={`Level ${level} of ${maxLevel}`}
       aria-valuenow={level}
@@ -30,9 +30,18 @@ export default function LevelProgress({
           index < level ? 1 : index === level ? Math.min(1, progress) : 0;
 
         return (
-          <div key={i} className="h-1 overflow-hidden rounded-full bg-line">
+          <div
+            key={i}
+            className={`h-1.5 overflow-hidden rounded-full bg-line ${
+              index === level
+                ? danger
+                  ? "ring-1 ring-danger"
+                  : "ring-1 ring-accent"
+                : ""
+            }`}
+          >
             <div
-              className={`h-full rounded-full transition-[width,background-color] duration-300 ease-linear ${
+              className={`h-full rounded-full motion-safe:transition-[width,background-color] duration-300 ease-linear ${
                 danger && index === level ? "bg-danger" : "bg-accent"
               }`}
               style={{ width: `${fill * 100}%` }}

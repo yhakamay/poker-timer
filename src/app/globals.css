@@ -8,13 +8,13 @@
 /* Dark only, on purpose: this is a board meant to be read across a table in a
    dimly lit room. There is no light theme to keep in sync. */
 @theme {
-  --color-base: #0a0b0d;
-  --color-panel: #131519;
-  --color-line: #23272f;
-  --color-ink: #f2f4f7;
-  --color-dim: #7f8794;
-  --color-accent: #f0b429;
-  --color-danger: #ff4d4f;
+  --color-base: #080f10;
+  --color-panel: #122021;
+  --color-line: #293b3a;
+  --color-ink: #f6f5ed;
+  --color-dim: #a3b5b1;
+  --color-accent: #f4ce86;
+  --color-danger: #ff6665;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -40,7 +40,9 @@
   }
 
   body {
-    background: var(--color-base);
+    background:
+      radial-gradient(ellipse at 50% 32%, #14352f, transparent 72%),
+      var(--color-base);
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
@@ -133,17 +135,38 @@
     outline-offset: 1px;
   }
 
+  .blind-panel {
+    container-type: inline-size;
+    background: linear-gradient(145deg, #ffffff08, transparent), var(--color-panel);
+    box-shadow: inset 0 1px #ffffff08;
+  }
+
+  .blind-current {
+    background: linear-gradient(120deg, #f4ce8614, transparent), #172620;
+    border-color: #786b49;
+  }
+
+  .blind-value {
+    font-size: min(4.25rem, 100cqi / var(--chars) * 1.55);
+  }
+
+  @media (max-height: 640px) and (min-aspect-ratio: 4/3) {
+    .blind-value {
+      font-size: min(9dvh, max(1rem, 22dvh - 3.25rem), 100cqi / var(--chars) * 1.55);
+    }
+  }
+
   /* The headline number. Bounded by width so it never wraps, and by height so
      the blinds and controls under it stay on screen. */
   .timer-digits {
-    font-size: clamp(3.5rem, min(32vw, 30vh), 20rem);
+    font-size: clamp(3.5rem, min(34vw, 32dvh), 20rem);
   }
 
   /* Side by side: the number gets the height back but now shares the width,
      so the vw term has to come down to leave room for the panels beside it */
   @media (max-height: 640px) and (min-aspect-ratio: 4/3) {
     .timer-digits {
-      font-size: clamp(3rem, min(18vw, 40vh), 20rem);
+      font-size: clamp(3rem, min(18vw, 40dvh), 20rem);
     }
   }
 
@@ -160,6 +183,8 @@
   /* A 0-9 strip one digit tall; shifting it up by `value` em rolls to that
      digit. Cheap, GPU-friendly, and reads as a real flip-clock from afar. */
   .digit {
+    width: 0.59em;
+    text-align: center;
     display: inline-block;
     height: 1em;
     overflow: hidden;

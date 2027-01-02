@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 interface Props {
   sb: number;
   nextSb: number | null;
@@ -12,21 +14,26 @@ function Panel({
   sb: number | null;
   muted?: boolean;
 }) {
+  const small = sb?.toLocaleString();
+  const big = sb === null ? undefined : (sb * 2).toLocaleString();
+  const chars = small && big ? small.length + big.length + 2 : 8;
+
   return (
-    <div className="flex-1 rounded-2xl border border-line bg-panel px-6 py-5 text-center squat:px-4 squat:py-3">
-      <div className="label">{label}</div>
+    <div
+      className={`blind-panel min-w-0 flex-1 rounded-2xl border border-line px-2 py-4 text-center sm:px-5 squat:flex-auto squat:py-1.5 ${muted ? "" : "blind-current"}`}
+    >
+      <div className={`label ${muted ? "" : "text-accent"}`}>{label}</div>
       <div
-        className={`mt-2 font-mono font-semibold tabular-nums whitespace-nowrap text-[clamp(1.5rem,5vw,2.75rem)] squat:mt-1 squat:text-2xl ${
-          muted ? "text-dim" : "text-ink"
-        }`}
+        style={{ "--chars": chars } as CSSProperties}
+        className={`blind-value mt-2 font-mono leading-tight font-semibold tabular-nums whitespace-nowrap squat:mt-1 ${muted ? "text-dim" : "text-ink"}`}
       >
         {sb === null ? (
-          <span className="text-dim">—</span>
+          "—"
         ) : (
           <>
-            {sb.toLocaleString()}
-            <span className="mx-1 text-dim">/</span>
-            {(sb * 2).toLocaleString()}
+            {small}
+            <span className="mx-[0.2em] font-light text-dim">/</span>
+            {big}
           </>
         )}
       </div>
