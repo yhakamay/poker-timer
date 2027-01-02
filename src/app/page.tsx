@@ -9,9 +9,11 @@ import PrevNextButton from "@/components/prev-next-button";
 import SettingsDialog from "@/components/settings-dialog";
 import Timer from "@/components/timer";
 import {
+  advanceClock,
   deriveLevelState,
   loadGame,
-  remainingSeconds,
+  type RunningClock,
+  startClock,
   saveGame,
 } from "@/lib/game";
 import {
@@ -39,7 +41,7 @@ export default function Home() {
   // timestamp, not a decrementing counter: each tick recomputes the remaining
   // seconds from it, so the clock never drifts and stays correct even when the
   // browser throttles timers in a background tab
-  const endAtRef = useRef<number | null>(null);
+  const clockRef = useRef<RunningClock | null>(null);
 
   // Lazily created on the first play press (a user gesture, which is what
   // browser autoplay policies require to unlock audio)
@@ -64,11 +66,31 @@ export default function Home() {
       setTime(levelSeconds);
       // A non-null deadline means the clock is running; checking the ref (not
       // `paused`) keeps this correct even from a stale closure
-      if (endAtRef.current !== null) {
-        endAtRef.current = Date.now() + levelSeconds * 1000;
+      if (clockRef.current !== null) {
+        clockRef.current = startClock(nextLevel, levelSeconds, Date.now());
       }
     },
     [levelSeconds],
+  );
+
+  const syncClock = useCallback(
+    (action: "tick" | "pause") => {
+      if (!clockRef.current) return;
+
+      const next = advanceClock(clockRef.current, Date.now(), levelSeconds, maxLevel, action);
+      // Commit before notifying so overlapping resume events cannot replay alerts.
+      clockRef.current = next.clock;
+      setLevel(next.level);
+      setTime(next.remaining);
+      if (!next.clock) setPaused(true);
+
+      if (next.alert) {
+        beep(audioCtxRef.current);
+        navigator.vibrate?.([200, 100, 200]);
+        flash();
+      }
+    },
+    [levelSeconds, maxLevel, flash],
   );
 
   const togglePaused = useCallback(() => {
@@ -77,18 +99,13 @@ export default function Home() {
       if (audioCtxRef.current.state === "suspended") {
         audioCtxRef.current.resume();
       }
-      endAtRef.current = Date.now() + time * 1000;
+      clockRef.current = startClock(level, time, Date.now());
       setPaused(false);
       return;
     }
 
-    // Freeze the displayed time at the exact remaining amount
-    if (endAtRef.current !== null) {
-      setTime(remainingSeconds(endAtRef.current, Date.now()));
-    }
-    endAtRef.current = null;
-    setPaused(true);
-  }, [paused, time]);
+    syncClock("pause");
+  }, [paused, level, time, syncClock]);
 
   // Restore settings and any in-progress game after mount; the server render
   // must use the defaults, so localStorage can only be read here. The one-off
@@ -197,39 +214,25 @@ export default function Home() {
       return;
     }
 
-    const timer = setInterval(() => {
-      const endAt = endAtRef.current;
-      if (endAt === null) {
-        return;
-      }
-
-      const remaining = remainingSeconds(endAt, Date.now());
-      setTime(remaining);
-      if (remaining > 0) {
-        return;
-      }
-
-      // The level is over
-      beep(audioCtxRef.current);
-      navigator.vibrate?.([200, 100, 200]);
-      flash();
-
-      if (level < maxLevel) {
-        goToLevel(level + 1);
-      } else {
-        endAtRef.current = null;
-        setPaused(true);
-      }
-    }, 250);
-
-    return () => clearInterval(timer);
-  }, [paused, level, maxLevel, goToLevel, flash]);
+    const tick = () => syncClock("tick");
+    const onResume = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    const timer = setInterval(tick, 250);
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("pageshow", onResume);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("pageshow", onResume);
+    };
+  }, [paused, syncClock]);
 
   function applySettings(next: Settings) {
     saveSettings(next);
     setSettings(next);
     // New schedule, new game
-    endAtRef.current = null;
+    clockRef.current = null;
     setPaused(true);
     setLevel(1);
     setTime(next.levelMinutes * 60);

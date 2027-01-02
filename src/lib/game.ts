@@ -34,6 +34,38 @@ export function remainingSeconds(endAt: number, now: number): number {
 
 export type SavedGame = { level: number; remaining: number };
 
+export type RunningClock = { level: number; endAt: number; sampledAt: number };
+
+export function startClock(level: number, seconds: number, now: number): RunningClock {
+  return { level, endAt: now + seconds * 1000, sampledAt: now };
+}
+
+// Count all missed boundaries in one step, retaining sub-second precision.
+// A backwards wall-clock correction must not give the player extra time.
+export function advanceClock(
+  clock: RunningClock,
+  now: number,
+  levelSeconds: number,
+  maxLevel: number,
+  action: "tick" | "pause" = "tick",
+) {
+  const deadline = clock.endAt + Math.min(0, now - clock.sampledAt);
+  const duration = levelSeconds * 1000;
+  const crossed = now < deadline ? 0 : 1 + Math.floor((now - deadline) / duration);
+  const level = clock.level + crossed;
+  if (level > maxLevel) {
+    return { level: maxLevel, remaining: 0, clock: null, alert: true };
+  }
+
+  const endAt = deadline + crossed * duration;
+  return {
+    level,
+    remaining: remainingSeconds(endAt, now),
+    clock: action === "pause" ? null : { level, endAt, sampledAt: now },
+    alert: crossed > 0,
+  };
+}
+
 const GAME_KEY = "poker-timer:game";
 
 // Validates a saved game against the active settings; anything out of range
